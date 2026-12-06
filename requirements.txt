@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+streamlit
+requests
+pandas
+pytest
+httpx
