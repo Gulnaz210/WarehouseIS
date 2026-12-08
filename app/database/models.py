@@ -1,63 +1,53 @@
-from typing import Optional, List
 from datetime import datetime, timezone
+from typing import Optional, List
+
 from sqlmodel import SQLModel, Field, Relationship
 
 
-# 1. Категории товаров
 class Category(SQLModel, table=True):
-    __tablename__ = "Категории"
+    __tablename__ = "categories"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    name: str = Field(max_length=100)
+    name: str = Field(index=True, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
 
     products: List["Product"] = Relationship(back_populates="category")
 
 
-# 2. Поставщики
 class Supplier(SQLModel, table=True):
-    __tablename__ = "Поставщики"
+    __tablename__ = "suppliers"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    name: str = Field(max_length=150)
-    phone: Optional[str] = Field(default=None, max_length=20)
-    email: Optional[str] = Field(default=None, max_length=100)
+    name: str = Field(index=True, max_length=150)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    email: Optional[str] = Field(default=None, max_length=120)
 
     products: List["Product"] = Relationship(back_populates="supplier")
 
 
-# 3. Товары
 class Product(SQLModel, table=True):
-    __tablename__ = "Товары"
+    __tablename__ = "products"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    name: str = Field(max_length=150)
-    description: Optional[str] = Field(default=None, max_length=255)
-    price: float
-    quantity: int = Field(default=0)
-
-    category_id: int = Field(foreign_key="Категории.id")
-    supplier_id: int = Field(foreign_key="Поставщики.id")
+    name: str = Field(index=True, max_length=150)
+    description: Optional[str] = Field(default=None, max_length=500)
+    price: float = Field(gt=0)
+    quantity: int = Field(default=0, ge=0)
+    category_id: int = Field(foreign_key="categories.id", index=True)
+    supplier_id: int = Field(foreign_key="suppliers.id", index=True)
 
     category: Optional[Category] = Relationship(back_populates="products")
     supplier: Optional[Supplier] = Relationship(back_populates="products")
-
-    movements: List["StockMovement"] = Relationship(
-        back_populates="product"
-    )
+    movements: List["StockMovement"] = Relationship(back_populates="product")
 
 
-# 4. Движение товаров
 class StockMovement(SQLModel, table=True):
-    __tablename__ = "ДвижениеТоваров"
+    __tablename__ = "stock_movements"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     movement_type: str = Field(max_length=20)
-    quantity: int
-    movement_date: datetime = Field(
-    default_factory=lambda: datetime.now(timezone.utc)
-)
-
-    product_id: int = Field(foreign_key="Товары.id")
+    quantity: int = Field(gt=0)
+    movement_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    product_id: int = Field(foreign_key="products.id", index=True)
 
     product: Optional[Product] = Relationship(back_populates="movements")
